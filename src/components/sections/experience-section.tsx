@@ -11,7 +11,7 @@ import {
   MapPin,
   Terminal,
 } from "lucide-react";
-import { CareerHeatmap } from "@/components/sections/career-heatmap";
+import { CareerGraph } from "@/components/sections/career-graph";
 import { SectionHeading } from "@/components/motion/section-heading";
 import { SkillIcon } from "@/components/skills/skill-icon";
 import { useReducedMotion } from "@/components/providers/motion-provider";
@@ -181,7 +181,7 @@ export function ExperienceSection() {
           ))}
         </div>
 
-        <CareerHeatmap />
+        <CareerGraph />
 
         <div ref={railRef} className="relative mx-auto max-w-3xl">
           {/* Graph track + scroll-linked fill */}

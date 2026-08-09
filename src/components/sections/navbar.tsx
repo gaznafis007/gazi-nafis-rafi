@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion, useScroll, useSpring } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { useLenis } from "lenis/react";
 import { Github, Linkedin, Menu, Terminal, X } from "lucide-react";
+import { MusicToggle } from "@/components/effects/music-toggle";
 import { navItems, profile } from "@/content/profile";
 import { cn } from "@/lib/utils";
 
@@ -13,13 +14,6 @@ export function Navbar() {
   const [active, setActive] = useState("home");
   const [hovered, setHovered] = useState<string | null>(null);
   const lenis = useLenis();
-  const { scrollYProgress } = useScroll();
-  // Driven straight off the motion value so scrolling never re-renders the nav.
-  const progress = useSpring(scrollYProgress, {
-    stiffness: 220,
-    damping: 40,
-    restDelta: 0.001,
-  });
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 30);
@@ -202,13 +196,7 @@ export function Navbar() {
 
           {/* Status + CTA */}
           <div className="flex items-center gap-2 sm:gap-3">
-            <span className="hidden items-center gap-2 border border-term-green/20 px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-widest text-term-green/80 lg:flex">
-              <span className="relative flex size-1.5">
-                <span className="absolute inline-flex size-full animate-ping rounded-full bg-term-green opacity-70" />
-                <span className="relative inline-flex size-1.5 rounded-full bg-term-green" />
-              </span>
-              open to work
-            </span>
+            <MusicToggle />
 
             <a
               href={`mailto:${profile.email}`}
@@ -227,14 +215,6 @@ export function Navbar() {
             >
               {open ? <X size={18} /> : <Menu size={18} />}
             </button>
-          </div>
-
-          {/* Read progress hairline */}
-          <div className="absolute inset-x-0 bottom-0 h-px overflow-hidden rounded-b-md bg-term-green/10">
-            <motion.div
-              className="h-full origin-left bg-gradient-to-r from-term-green to-term-cyan shadow-[0_0_10px_var(--term-green)]"
-              style={{ scaleX: progress }}
-            />
           </div>
         </div>
       </motion.header>

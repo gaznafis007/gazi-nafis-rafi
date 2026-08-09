@@ -108,9 +108,9 @@ export function Footer() {
             <span className="ml-1 inline-block h-3 w-1.5 animate-blink bg-term-green align-middle" />
           </p>
 
-          <h2 className="glitch-hover cursor-default select-none font-mono text-[13vw] font-bold leading-[0.85] tracking-tighter text-term-green/[0.14] transition-colors duration-500 hover:text-term-green/25 sm:text-[11vw] lg:text-[9vw]">
+          <h2 className="glitch-hover cursor-default select-none font-mono text-[9.5vw] font-bold leading-[0.85] tracking-tighter text-term-green/[0.14] transition-colors duration-500 hover:text-term-green/25 sm:text-[8.5vw] lg:text-[7vw]">
             <GlitchText
-              text="NAFIS RAFI"
+              text="GAZI NAFIS RAFI"
               scrambleOnMount={false}
               className="text-glitch"
             />
