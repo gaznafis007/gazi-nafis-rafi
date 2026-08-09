@@ -11,7 +11,7 @@ export function JsonLd() {
     sameAs: [profile.github, profile.linkedin],
     address: {
       "@type": "PostalAddress",
-      addressLocality: profile.location,
+      addressCountry: profile.location,
     },
   };
 

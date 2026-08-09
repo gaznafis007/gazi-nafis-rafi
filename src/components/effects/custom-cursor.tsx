@@ -8,20 +8,16 @@ type CursorMode = "default" | "pointer" | "text" | "hidden";
 const INTERACTIVE_SELECTOR =
   'a, button, [role="button"], input, textarea, select, [data-cursor="pointer"]';
 
-const TRAIL_LENGTH = 6;
+const TRAIL_LENGTH = 7;
 
-/** Chrome-inspector-style descriptor for the element under the cursor. */
-function describe(el: HTMLElement) {
-  const tag = el.tagName.toLowerCase();
-  const cls = el.classList[0] ? `.${el.classList[0]}` : "";
-  return `<${tag}${cls ? ` ${cls}` : ""}>`;
-}
-
+/**
+ * Terminal-flavoured pointer: a glowing caret dot, a slowly rotating scanner
+ * ring with an orbiting satellite, and a decaying trail. Hovering a control
+ * snaps the ring into a bracketed target box with the action label underneath.
+ */
 export function CustomCursor() {
   const dotRef = useRef<HTMLDivElement>(null);
   const ringRef = useRef<HTMLDivElement>(null);
-  const hudRef = useRef<HTMLDivElement>(null);
-  const boxRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLDivElement>(null);
   const trailRefs = useRef<Array<HTMLDivElement | null>>([]);
 
@@ -29,7 +25,6 @@ export function CustomCursor() {
   const [enabled, setEnabled] = useState(false);
   const [mode, setMode] = useState<CursorMode>("default");
   const [label, setLabel] = useState("");
-  const [tagName, setTagName] = useState("");
 
   // Everything the RAF loop touches lives in refs so it never re-renders.
   const target = useRef({ x: 0, y: 0 });
@@ -39,8 +34,6 @@ export function CustomCursor() {
   );
   const hovered = useRef<HTMLElement | null>(null);
   const pressed = useRef(false);
-  // Mirrors `mode` so the RAF loop can read it without the effect re-running
-  // (and re-binding every listener) on each hover change.
   const modeRef = useRef<CursorMode>("default");
 
   const applyMode = (next: CursorMode) => {
@@ -83,7 +76,6 @@ export function CustomCursor() {
       if (!el) {
         applyMode("default");
         setLabel("");
-        setTagName("");
         return;
       }
 
@@ -91,13 +83,11 @@ export function CustomCursor() {
       if (tag === "input" || tag === "textarea") {
         applyMode("text");
         setLabel("");
-        setTagName("");
         return;
       }
 
       applyMode("pointer");
       setLabel(el.dataset.cursorLabel ?? "");
-      setTagName(describe(el));
     };
 
     const onDown = () => (pressed.current = true);
@@ -108,15 +98,15 @@ export function CustomCursor() {
     const render = () => {
       const t = target.current;
 
-      ring.current.x += (t.x - ring.current.x) * 0.18;
-      ring.current.y += (t.y - ring.current.y) * 0.18;
+      ring.current.x += (t.x - ring.current.x) * 0.16;
+      ring.current.y += (t.y - ring.current.y) * 0.16;
 
       // Each trail node chases the one in front of it.
       let prev = ring.current;
       for (let i = 0; i < trail.current.length; i++) {
         const node = trail.current[i];
-        node.x += (prev.x - node.x) * 0.32;
-        node.y += (prev.y - node.y) * 0.32;
+        node.x += (prev.x - node.x) * 0.3;
+        node.y += (prev.y - node.y) * 0.3;
         const el = trailRefs.current[i];
         if (el) {
           el.style.transform = `translate3d(${node.x}px, ${node.y}px, 0) translate(-50%, -50%)`;
@@ -124,36 +114,16 @@ export function CustomCursor() {
         prev = node;
       }
 
-      const squeeze = pressed.current ? 0.72 : 1;
+      const squeeze = pressed.current ? 0.7 : 1;
 
       if (dotRef.current) {
-        dotRef.current.style.transform = `translate3d(${t.x}px, ${t.y}px, 0) translate(-50%, -50%)`;
+        dotRef.current.style.transform = `translate3d(${t.x}px, ${t.y}px, 0) translate(-50%, -50%) scale(${pressed.current ? 1.8 : 1})`;
       }
       if (ringRef.current) {
         ringRef.current.style.transform = `translate3d(${ring.current.x}px, ${ring.current.y}px, 0) translate(-50%, -50%) scale(${squeeze})`;
       }
-      if (hudRef.current) {
-        hudRef.current.style.transform = `translate3d(${t.x + 18}px, ${t.y + 18}px, 0)`;
-        hudRef.current.textContent = `x:${String(Math.round(t.x)).padStart(4, "0")} y:${String(Math.round(t.y)).padStart(4, "0")}`;
-      }
       if (labelRef.current) {
-        labelRef.current.style.transform = `translate3d(${ring.current.x + 26}px, ${ring.current.y + 20}px, 0)`;
-      }
-
-      // Inspector outline tracks the hovered element, re-measured each frame
-      // so it stays glued during smooth scrolling.
-      const box = boxRef.current;
-      const el = hovered.current;
-      if (box) {
-        if (el && modeRef.current === "pointer") {
-          const r = el.getBoundingClientRect();
-          box.style.opacity = "1";
-          box.style.transform = `translate3d(${r.left}px, ${r.top}px, 0)`;
-          box.style.width = `${r.width}px`;
-          box.style.height = `${r.height}px`;
-        } else {
-          box.style.opacity = "0";
-        }
+        labelRef.current.style.transform = `translate3d(${ring.current.x}px, ${ring.current.y + 30}px, 0) translate(-50%, 0)`;
       }
 
       frame = requestAnimationFrame(render);
@@ -184,16 +154,6 @@ export function CustomCursor() {
 
   return (
     <div className="pointer-events-none fixed inset-0 z-[10000]" aria-hidden="true">
-      {/* Element inspector outline */}
-      <div
-        ref={boxRef}
-        className="absolute left-0 top-0 border border-dashed border-term-cyan/70 bg-term-cyan/[0.06] opacity-0 transition-opacity duration-150"
-      >
-        <span className="absolute -top-[18px] left-0 whitespace-nowrap bg-term-cyan px-1.5 py-px font-mono text-[9px] font-medium lowercase text-background">
-          {tagName}
-        </span>
-      </div>
-
       {/* Fading trail */}
       {Array.from({ length: TRAIL_LENGTH }).map((_, i) => (
         <div
@@ -203,77 +163,71 @@ export function CustomCursor() {
           }}
           className="absolute left-0 top-0 rounded-full bg-term-green"
           style={{
-            width: 4 - i * 0.4,
-            height: 4 - i * 0.4,
-            opacity: hidden ? 0 : (1 - i / TRAIL_LENGTH) * 0.35,
+            width: 5 - i * 0.5,
+            height: 5 - i * 0.5,
+            opacity: hidden ? 0 : (1 - i / TRAIL_LENGTH) * 0.3,
           }}
         />
       ))}
 
-      {/* Core dot */}
+      {/* Caret dot */}
       <div
         ref={dotRef}
-        className="absolute left-0 top-0 size-1.5 rounded-full bg-term-green transition-opacity duration-200"
+        className="absolute left-0 top-0 size-1.5 rounded-full bg-term-green transition-[opacity,background-color] duration-200"
         style={{
           opacity: hidden || isText ? 0 : 1,
-          boxShadow: "0 0 10px var(--term-green), 0 0 20px var(--term-green)",
+          boxShadow: "0 0 10px var(--term-green), 0 0 22px var(--term-green)",
         }}
       />
 
-      {/* Reticle */}
+      {/* Scanner ring / target box */}
       <div
         ref={ringRef}
-        className="absolute left-0 top-0 transition-[width,height,opacity,border-radius,background,border-color] duration-300 ease-out"
+        className="absolute left-0 top-0 transition-[width,height,opacity,border-radius,background-color] duration-300 ease-out"
         style={{
-          width: isPointer ? 40 : isText ? 3 : 28,
-          height: isPointer ? 40 : isText ? 24 : 28,
+          width: isPointer ? 44 : isText ? 3 : 30,
+          height: isPointer ? 44 : isText ? 24 : 30,
           opacity: hidden ? 0 : 1,
-          border: isText
-            ? "none"
-            : `1px solid ${isPointer ? "var(--term-cyan)" : "oklch(0.86 0.24 148 / 0.45)"}`,
           background: isText
             ? "var(--term-green)"
             : isPointer
-              ? "oklch(0.84 0.15 195 / 0.06)"
+              ? "oklch(0.84 0.15 195 / 0.05)"
               : "transparent",
-          borderRadius: isPointer ? 2 : isText ? 1 : 999,
+          borderRadius: isPointer ? 3 : isText ? 1 : 999,
         }}
       >
-        {/* Corner brackets on interactive targets */}
-        {isPointer && (
+        {/* Idle: two counter-rotating dashed rings + an orbiting satellite */}
+        {mode === "default" && (
           <>
-            <span className="absolute -left-px -top-px size-2 border-l-2 border-t-2 border-term-cyan" />
-            <span className="absolute -right-px -top-px size-2 border-r-2 border-t-2 border-term-cyan" />
-            <span className="absolute -bottom-px -left-px size-2 border-b-2 border-l-2 border-term-cyan" />
-            <span className="absolute -bottom-px -right-px size-2 border-b-2 border-r-2 border-term-cyan" />
+            <span className="animate-spin-slow absolute inset-0 rounded-full border border-dashed border-term-green/40" />
+            <span className="animate-spin-rev absolute inset-[5px] rounded-full border border-term-cyan/20" />
+            <span className="animate-spin-slow absolute inset-0">
+              <span className="absolute -top-0.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-term-cyan shadow-[0_0_6px_var(--term-cyan)]" />
+            </span>
           </>
         )}
 
-        {/* Idle crosshair */}
-        {mode === "default" && (
+        {/* Hover: bracketed target */}
+        {isPointer && (
           <>
-            <span className="absolute left-1/2 top-1/2 h-px w-2 -translate-x-1/2 -translate-y-1/2 bg-term-green/30" />
-            <span className="absolute left-1/2 top-1/2 h-2 w-px -translate-x-1/2 -translate-y-1/2 bg-term-green/30" />
+            <span className="absolute -left-px -top-px size-2.5 border-l-2 border-t-2 border-term-cyan" />
+            <span className="absolute -right-px -top-px size-2.5 border-r-2 border-t-2 border-term-cyan" />
+            <span className="absolute -bottom-px -left-px size-2.5 border-b-2 border-l-2 border-term-cyan" />
+            <span className="absolute -bottom-px -right-px size-2.5 border-b-2 border-r-2 border-term-cyan" />
+            <span className="absolute left-1/2 top-1/2 h-3 w-px -translate-x-1/2 -translate-y-1/2 bg-term-cyan/40" />
+            <span className="absolute left-1/2 top-1/2 h-px w-3 -translate-x-1/2 -translate-y-1/2 bg-term-cyan/40" />
           </>
         )}
       </div>
 
-      {/* Coordinate readout */}
-      <div
-        ref={hudRef}
-        className="absolute left-0 top-0 whitespace-nowrap font-mono text-[9px] tabular-nums tracking-wider text-term-green/45 transition-opacity duration-200"
-        style={{ opacity: hidden || isPointer ? 0 : 1 }}
-      />
-
       {/* Contextual action label */}
-      {label && !hidden && (
-        <div
-          ref={labelRef}
-          className="absolute left-0 top-0 whitespace-nowrap border border-term-cyan/40 bg-background/85 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-widest text-term-cyan backdrop-blur"
-        >
-          {label}
-        </div>
-      )}
+      <div
+        ref={labelRef}
+        className="absolute left-0 top-0 whitespace-nowrap border border-term-cyan/40 bg-background/85 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-widest text-term-cyan backdrop-blur transition-opacity duration-200"
+        style={{ opacity: label && !hidden ? 1 : 0 }}
+      >
+        {label || "\u00A0"}
+      </div>
     </div>
   );
 }

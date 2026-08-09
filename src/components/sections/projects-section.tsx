@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { SectionHeading } from "@/components/motion/section-heading";
 import { ScrollStage } from "@/components/motion/scroll-stage";
+import { ProjectPreview } from "@/components/sections/project-preview";
 import { SkillIcon, iconKeyForTag } from "@/components/skills/skill-icon";
 import { projects } from "@/content/projects";
 import { cn } from "@/lib/utils";
@@ -28,6 +29,7 @@ function sizeFor(title: string) {
 export function ProjectsSection() {
   const [current, setCurrent] = useState(0);
   const [query, setQuery] = useState("");
+  const [tab, setTab] = useState<"README.md" | "package.json">("README.md");
   const listRef = useRef<HTMLUListElement>(null);
 
   const filtered = useMemo(() => {
@@ -199,42 +201,12 @@ export function ProjectsSection() {
                     transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
                     className="space-y-5"
                   >
-                    {/* Preview banner */}
-                    <div
-                      className="relative flex aspect-[16/7] items-center justify-center overflow-hidden border border-term-green/20"
-                      style={{
-                        background: `linear-gradient(135deg, ${project.color}1f, transparent 65%)`,
-                      }}
-                    >
-                      <div className="absolute inset-0 grid-bg opacity-30" />
-                      <motion.div
-                        key={`${project.title}-glow`}
-                        initial={{ opacity: 0, scale: 0.85 }}
-                        animate={{ opacity: 0.25, scale: 1 }}
-                        transition={{ duration: 0.8 }}
-                        className="absolute -inset-16 blur-3xl"
-                        style={{
-                          background: `radial-gradient(circle at 30% 40%, ${project.color}, transparent 60%)`,
-                        }}
-                      />
-
-                      <h3
-                        className="relative font-mono text-3xl font-bold tracking-tight md:text-4xl"
-                        style={{ color: project.color }}
-                      >
-                        {project.title}
-                      </h3>
-
-                      {/* HUD corners */}
-                      <span className="pointer-events-none absolute left-2 top-2 size-4 border-l border-t border-term-green/50" />
-                      <span className="pointer-events-none absolute right-2 top-2 size-4 border-r border-t border-term-green/50" />
-                      <span className="pointer-events-none absolute bottom-2 left-2 size-4 border-b border-l border-term-green/50" />
-                      <span className="pointer-events-none absolute bottom-2 right-2 size-4 border-b border-r border-term-green/50" />
-
-                      <span className="absolute bottom-2.5 left-1/2 -translate-x-1/2 font-mono text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
-                        preview
-                      </span>
-                    </div>
+                    <ProjectPreview
+                      title={project.title}
+                      color={project.color}
+                      index={current}
+                      total={projects.length}
+                    />
 
                     {/* Metadata strip */}
                     <dl className="grid grid-cols-2 gap-px overflow-hidden border border-term-green/12 bg-term-green/[0.06] font-mono text-[11px] sm:grid-cols-4">
@@ -257,44 +229,132 @@ export function ProjectsSection() {
                       ))}
                     </dl>
 
-                    {/* README with a line-number gutter */}
+                    {/* Editor tabs */}
                     <div className="overflow-hidden rounded-sm border border-term-green/12">
-                      <p className="border-b border-term-green/10 bg-term-green/[0.04] px-3 py-1.5 font-mono text-[11px] text-muted-foreground">
-                        <span className="text-term-green">$</span> cat{" "}
-                        {slug(project.title)}/README.md
-                      </p>
-                      <div className="flex font-mono text-sm">
-                        <div className="select-none border-r border-term-green/10 bg-term-green/[0.02] px-2 py-3 text-right text-xs leading-relaxed text-term-green/25">
-                          {["01", "02", "03"].map((n) => (
-                            <div key={n}>{n}</div>
-                          ))}
-                        </div>
-                        <p className="flex-1 px-3 py-3 leading-relaxed text-muted-foreground">
-                          <span className="text-term-green-dim">{"// "}</span>
-                          {project.description}
-                        </p>
+                      <div className="flex border-b border-term-green/10 bg-term-green/[0.03]">
+                        {(["README.md", "package.json"] as const).map((t) => {
+                          const isActive = tab === t;
+                          return (
+                            <button
+                              key={t}
+                              onClick={() => setTab(t)}
+                              data-cursor-label="open file"
+                              className={cn(
+                                "relative px-3 py-2 font-mono text-[11px] transition-colors",
+                                isActive
+                                  ? "text-term-green"
+                                  : "text-muted-foreground hover:text-foreground"
+                              )}
+                            >
+                              {t}
+                              {isActive && (
+                                <motion.span
+                                  layoutId="project-tab"
+                                  className="absolute inset-x-0 bottom-0 h-px bg-term-green shadow-[0_0_8px_var(--term-green)]"
+                                  transition={{
+                                    type: "spring",
+                                    stiffness: 380,
+                                    damping: 30,
+                                  }}
+                                />
+                              )}
+                            </button>
+                          );
+                        })}
+                        <span className="ml-auto px-3 py-2 font-mono text-[10px] uppercase tracking-widest text-muted-foreground/60">
+                          {slug(project.title)}
+                        </span>
                       </div>
-                    </div>
 
-                    {/* Dependencies with icons */}
-                    <div>
-                      <p className="mb-2 font-mono text-[11px] uppercase tracking-widest text-term-cyan">
-                        package.json — dependencies
-                      </p>
-                      <div className="flex flex-wrap gap-2">
-                        {project.tags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="group flex items-center gap-1.5 border border-term-green/20 bg-term-green/[0.04] px-2.5 py-1 font-mono text-[11px] text-muted-foreground transition-colors hover:border-term-green/50 hover:text-term-green"
+                      <AnimatePresence mode="wait">
+                        {tab === "README.md" ? (
+                          <motion.div
+                            key="readme"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.2 }}
+                            className="flex font-mono text-sm"
                           >
-                            <SkillIcon
-                              name={iconKeyForTag(tag)}
-                              className="size-3 text-term-green/60 transition-colors group-hover:text-term-green"
-                            />
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
+                            <div className="select-none border-r border-term-green/10 bg-term-green/[0.02] px-2 py-3 text-right text-xs leading-relaxed text-term-green/25">
+                              {["01", "02", "03"].map((n) => (
+                                <div key={n}>{n}</div>
+                              ))}
+                            </div>
+                            <div className="flex-1 px-3 py-3 leading-relaxed">
+                              <p className="text-term-green/70"># {project.title}</p>
+                              <p className="text-muted-foreground">
+                                {project.description}
+                              </p>
+                              <p className="text-term-green-dim">
+                                {"// "}shipped &amp; deployed
+                              </p>
+                            </div>
+                          </motion.div>
+                        ) : (
+                          <motion.div
+                            key="pkg"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.2 }}
+                            className="px-4 py-3 font-mono text-[12px] leading-relaxed"
+                          >
+                            <p className="text-muted-foreground">{"{"}</p>
+                            <p className="pl-4">
+                              <span className="text-term-cyan">
+                                &quot;name&quot;
+                              </span>
+                              <span className="text-muted-foreground">: </span>
+                              <span className="text-term-amber">
+                                &quot;{slug(project.title)}&quot;
+                              </span>
+                              <span className="text-muted-foreground">,</span>
+                            </p>
+                            <p className="pl-4">
+                              <span className="text-term-cyan">
+                                &quot;homepage&quot;
+                              </span>
+                              <span className="text-muted-foreground">: </span>
+                              <span className="text-term-amber">
+                                &quot;{project.link.replace(/^https?:\/\//, "")}
+                                &quot;
+                              </span>
+                              <span className="text-muted-foreground">,</span>
+                            </p>
+                            <p className="pl-4">
+                              <span className="text-term-cyan">
+                                &quot;dependencies&quot;
+                              </span>
+                              <span className="text-muted-foreground">: {"{"}</span>
+                            </p>
+
+                            <div className="flex flex-wrap gap-1.5 py-2 pl-8">
+                              {project.tags.map((tag, i) => (
+                                <motion.span
+                                  key={tag}
+                                  initial={{ opacity: 0, y: 6 }}
+                                  animate={{ opacity: 1, y: 0 }}
+                                  transition={{
+                                    delay: i * 0.04,
+                                    duration: 0.25,
+                                  }}
+                                  className="group flex items-center gap-1.5 border border-term-green/20 bg-term-green/[0.04] px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:border-term-green/50 hover:text-term-green"
+                                >
+                                  <SkillIcon
+                                    name={iconKeyForTag(tag)}
+                                    className="size-3 text-term-green/60 transition-colors group-hover:text-term-green"
+                                  />
+                                  {tag}
+                                </motion.span>
+                              ))}
+                            </div>
+
+                            <p className="pl-4 text-muted-foreground">{"}"}</p>
+                            <p className="text-muted-foreground">{"}"}</p>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
                     </div>
 
                     {/* Actions */}

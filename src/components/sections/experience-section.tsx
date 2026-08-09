@@ -11,6 +11,7 @@ import {
   MapPin,
   Terminal,
 } from "lucide-react";
+import { CareerHeatmap } from "@/components/sections/career-heatmap";
 import { SectionHeading } from "@/components/motion/section-heading";
 import { SkillIcon } from "@/components/skills/skill-icon";
 import { useReducedMotion } from "@/components/providers/motion-provider";
@@ -28,6 +29,42 @@ function hashFor(input: string) {
 }
 
 const STAGES = ["install", "build", "test", "deploy"] as const;
+
+/** Types a line out once, used for the checkout command on expand. */
+function TypeLine({ text, active }: { text: string; active: boolean }) {
+  const reducedMotion = useReducedMotion();
+  const [shown, setShown] = useState(0);
+
+  useEffect(() => {
+    if (!active) {
+      setShown(0);
+      return;
+    }
+    if (reducedMotion) {
+      setShown(text.length);
+      return;
+    }
+    const id = setInterval(() => {
+      setShown((n) => {
+        if (n >= text.length) {
+          clearInterval(id);
+          return n;
+        }
+        return n + 1;
+      });
+    }, 28);
+    return () => clearInterval(id);
+  }, [active, reducedMotion, text.length]);
+
+  return (
+    <>
+      {text.slice(0, shown)}
+      {shown < text.length && (
+        <span className="ml-0.5 inline-block h-3 w-1.5 animate-blink bg-term-green align-middle" />
+      )}
+    </>
+  );
+}
 
 /**
  * CI strip that ticks through its stages once the entry is expanded, so
@@ -144,6 +181,8 @@ export function ExperienceSection() {
           ))}
         </div>
 
+        <CareerHeatmap />
+
         <div ref={railRef} className="relative mx-auto max-w-3xl">
           {/* Graph track + scroll-linked fill */}
           <div className="absolute bottom-4 left-[9px] top-2 w-px bg-term-green/12" />
@@ -207,6 +246,7 @@ export function ExperienceSection() {
                   >
                     {/* Commit line */}
                     <div className="mb-3 flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                      <span className="text-term-green/50">*</span>
                       <span className="text-term-amber">
                         {hashFor(exp.company)}
                       </span>
@@ -215,8 +255,10 @@ export function ExperienceSection() {
                         {exp.branch}
                       </span>
                       {isCurrent && (
-                        <span className="border border-term-green/40 bg-term-green/10 px-1.5 text-[9px] uppercase tracking-wider text-term-green">
-                          HEAD
+                        <span className="text-term-cyan">
+                          (
+                          <span className="text-term-green">HEAD →</span>{" "}
+                          origin/main)
                         </span>
                       )}
 
@@ -298,7 +340,10 @@ export function ExperienceSection() {
                             <p className="flex items-center gap-2 font-mono text-[11px] text-muted-foreground">
                               <Terminal className="size-3 text-term-green" />
                               <span className="text-term-green">$</span>
-                              git checkout {exp.branch}
+                              <TypeLine
+                                text={`git checkout ${exp.branch}`}
+                                active={isOpen}
+                              />
                             </p>
                             <Pipeline active={isOpen} />
                           </div>

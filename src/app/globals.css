@@ -299,6 +299,14 @@
     animation: glitch 0.35s steps(2, end) 1;
   }
 
+  .animate-spin-slow {
+    animation: spin-cw 7s linear infinite;
+  }
+
+  .animate-spin-rev {
+    animation: spin-ccw 11s linear infinite;
+  }
+
   /* --- RGB-split text glitch ---
      Needs `data-text` on the element; the two pseudo layers copy it and burst
      into offset slices on independent cycles. */
@@ -488,6 +496,18 @@
   100% {
     clip-path: inset(0 0 100% 0);
     transform: translate(0);
+  }
+}
+
+@keyframes spin-cw {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes spin-ccw {
+  to {
+    transform: rotate(-360deg);
   }
 }
 

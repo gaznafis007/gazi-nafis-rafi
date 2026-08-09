@@ -47,8 +47,8 @@ export const profile: Profile = {
   tagline:
     "I build fast, resilient web products — typed end to end, AI-assisted, and shipped without the bloat.",
   email: "gazinafisrafi.gnr@gmail.com",
-  phone: "+880 (177) 819-9178",
-  location: "Chittagong, Bangladesh",
+  phone: "(+880) 1778 199 178",
+  location: "Bangladesh",
   github: "https://github.com/gaznafis007",
   linkedin: "https://www.linkedin.com/in/gazi-nafis-4712771a4/",
   resumeUrl:
