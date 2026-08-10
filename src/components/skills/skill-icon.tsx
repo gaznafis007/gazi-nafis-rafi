@@ -12,6 +12,7 @@ import {
 import {
   SiAnthropic,
   SiClaudecode,
+  SiCloudflare,
   SiCursor,
   SiDocker,
   SiDrizzle,
@@ -45,6 +46,7 @@ import {
   SiVercel,
   SiVitest,
 } from "react-icons/si";
+import { BiLogoAws } from "react-icons/bi";
 
 type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -55,7 +57,9 @@ type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
  */
 const REGISTRY: Record<string, IconComponent> = {
   anthropic: SiAnthropic,
+  aws: BiLogoAws,
   claude: SiClaudecode,
+  cloudflare: SiCloudflare,
   cursor: SiCursor,
   docker: SiDocker,
   drizzle: SiDrizzle,
@@ -121,6 +125,8 @@ const TAG_ALIASES: Record<string, string> = {
   postgres: "postgres",
   "rest api": "graphql",
   "chart.js": "javascript",
+  aws: "aws",
+  cloudflare: "cloudflare",
   jwt: "sql",
   redux: "react",
   "framer motion": "motion",

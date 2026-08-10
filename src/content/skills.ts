@@ -323,6 +323,22 @@ export const skills: Skill[] = [
     note: "Reproducible dev environments and slim images",
   },
   {
+    name: "AWS",
+    category: "Data & Infra",
+    depth: "fluent",
+    icon: "aws",
+    note: "EC2, S3, Lambda and managed services in production",
+    featured: true,
+  },
+  {
+    name: "Cloudflare",
+    category: "Data & Infra",
+    depth: "fluent",
+    icon: "cloudflare",
+    note: "CDN, DNS, Workers and edge caching",
+    featured: true,
+  },
+  {
     name: "Vercel",
     category: "Data & Infra",
     depth: "daily",
