@@ -9,6 +9,15 @@ export type Project = {
 
 export const projects: Project[] = [
   {
+    title: "HealthBridge",
+    description:
+      "A healthcare super-app connecting patients to pharmacy, lab tests, appointments, telehealth, and emergency services through one trusted digital platform",
+    link: "https://health-bridge-frontend-seven.vercel.app/",
+    github: "https://github.com/gaznafis007/health-bridge-frontend",
+    color: "#0ea5e9",
+    tags: ["React", "Next.js", "Tailwind CSS", "Shadcn", "Supabase", "Next Auth", "JWT", "Redis", "PostgreSQL", "Nest.js", "Prisma"],
+  },
+  {
     title: "Ashroy",
     description:
       "A non-profit organization connection platform fostering meaningful relationships and community engagement.",
